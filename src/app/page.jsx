@@ -228,7 +228,7 @@ export default function Home() {
                     </div>
 
                     <p className="text-xs text-slate-400">
-                        © 2026 DiplomaCheck. Tous droits réservés.
+                        © 2026 DocVerify. Tous droits réservés.
                     </p>
 
                 </footer>
