@@ -86,7 +86,7 @@ function Navbar() {
                     </div>
 
                     <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                        DiplomaCheck
+                        DocVerify
                     </span>
                 </Link>
 

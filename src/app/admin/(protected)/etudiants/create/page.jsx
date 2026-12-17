@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
@@ -20,23 +19,99 @@ import {
     Save,
     UserPlus,
 } from "lucide-react";
+import { creerEtudiant } from "@/server-action/etudiant";
+
+// Composant déclaré à l'extérieur
+function FormField({
+    label,
+    name,
+    value,
+    onChange,
+    icon: Icon,
+    type = "text",
+    placeholder,
+    required = true,
+    error,
+    disabled = false,
+    children,
+}) {
+    return (
+        <div>
+            <label
+                htmlFor={name}
+                className="mb-2 block text-sm font-semibold text-slate-700"
+            >
+                {label}
+            </label>
+
+            <div className="relative">
+                <Icon
+                    size={18}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+
+                <input
+                    id={name}
+                    type={type}
+                    name={name}
+                    value={value}
+                    onChange={onChange}
+                    placeholder={placeholder}
+                    required={required}
+                    disabled={disabled}
+                    aria-invalid={!!error}
+                    aria-describedby={error ? `${name}-error` : undefined}
+                    className={`h-12 w-full rounded-xl border bg-slate-50 pl-11 pr-12 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 ${
+                        error
+                            ? "border-red-400 focus:border-red-500 focus:ring-red-50"
+                            : "border-slate-200 focus:border-teal-600 focus:ring-teal-50"
+                    }`}
+                />
+
+                {children}
+            </div>
+
+            {error && (
+                <p
+                    id={`${name}-error`}
+                    className="mt-1.5 text-xs font-medium text-red-500"
+                >
+                    {error}
+                </p>
+            )}
+        </div>
+    );
+}
+
+const initialState = {
+    success: false,
+    message: "",
+    errors: {},
+};
+
+const initialForm = {
+    nom: "",
+    prenom: "",
+    email: "",
+    matricule: "",
+    contact: "",
+    password: "",
+    confirmPassword: "",
+};
 
 export default function CreateStudentPage() {
     const router = useRouter();
 
-    const [loading, setLoading] = useState(false);
+    const [state, formAction, pending] = useActionState(
+        creerEtudiant,
+        initialState
+    );
+
+    const [form, setForm] = useState(initialForm);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-    const [form, setForm] = useState({
-        nom: "",
-        prenom: "",
-        email: "",
-        matricule: "",
-        contact: "",
-        password: "",
-        confirmPassword: "",
-    });
+    const errors = state.errors || {};
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -47,87 +122,26 @@ export default function CreateStudentPage() {
         }));
     };
 
+    useEffect(() => {
+        if (!state.message) return;
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-
-        if (form.password.length < 8) {
-            toast.error("Le mot de passe doit contenir au moins 8 caractères.");
-            return;
-        }
-
-        if (form.password !== form.confirmPassword) {
-            toast.error("Les mots de passe ne correspondent pas.");
-            return;
-        }
-
-        setLoading(true);
-
-        try {
-            // À remplacer par ton appel API
-            // Exemple :
-            // await axios.post("/api/etudiants", {
-            //     nom: form.nom,
-            //     prenom: form.prenom,
-            //     email: form.email,
-            //     matricule: form.matricule,
-            //     contact: form.contact,
-            //     password: form.password,
-            // });
-
-            await new Promise((resolve) => setTimeout(resolve, 800));
-
-            toast.success("Étudiant enregistré avec succès.");
-
+        if (state.success) {
+            toast.success(state.message);
+            setForm(initialForm);
             router.push("/admin/etudiants");
-        } catch (error) {
-            console.error(error);
-            toast.error("Une erreur est survenue lors de l'enregistrement.");
-        } finally {
-            setLoading(false);
+        } else {
+            toast.error(state.message);
+
+            setForm((prev) => ({
+                ...prev,
+                password: "",
+                confirmPassword: "",
+            }));
+
+            setShowPassword(false);
+            setShowConfirmPassword(false);
         }
-    };
-
-
-    function FormField({
-        label,
-        name,
-        value,
-        onChange,
-        icon: Icon,
-        type = "text",
-        placeholder,
-        required = true,
-        children,
-    }) {
-        return (
-            <div>
-                <label className="mb-2 block text-sm font-semibold text-slate-700">
-                    {label}
-                </label>
-
-                <div className="relative">
-                    <Icon
-                        size={18}
-                        className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                    />
-
-                    <input
-                        type={type}
-                        name={name}
-                        value={value}
-                        onChange={onChange}
-                        placeholder={placeholder}
-                        required={required}
-                        className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-12 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:ring-4 focus:ring-teal-50"
-                    />
-
-                    {children}
-                </div>
-            </div>
-        );
-    }
-
+    }, [state, router]);
 
     return (
         <main className="min-h-screen bg-slate-50">
@@ -135,15 +149,15 @@ export default function CreateStudentPage() {
 
             <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
 
-                {/* En-tête */}
                 <motion.div
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="mb-8"
                 >
                     <button
+                        type="button"
                         onClick={() => router.push("/admin/etudiants")}
-                        className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-teal-700"
+                        className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-teal-700"
                     >
                         <ArrowLeft size={17} />
                         Retour aux étudiants
@@ -162,7 +176,6 @@ export default function CreateStudentPage() {
                     </p>
                 </motion.div>
 
-                {/* Formulaire */}
                 <motion.div
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -186,7 +199,7 @@ export default function CreateStudentPage() {
                         </div>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="p-5 sm:p-7">
+                    <form action={formAction} className="p-5 sm:p-7">
 
                         {/* Informations personnelles */}
                         <div className="mb-7">
@@ -195,7 +208,6 @@ export default function CreateStudentPage() {
                             </h3>
 
                             <div className="grid gap-5 sm:grid-cols-2">
-
                                 <FormField
                                     label="Nom"
                                     name="nom"
@@ -203,6 +215,8 @@ export default function CreateStudentPage() {
                                     onChange={handleChange}
                                     icon={User}
                                     placeholder="Ex : Dupont"
+                                    error={errors.nom?.[0]}
+                                    disabled={pending}
                                 />
 
                                 <FormField
@@ -212,6 +226,8 @@ export default function CreateStudentPage() {
                                     onChange={handleChange}
                                     icon={User}
                                     placeholder="Ex : Jean"
+                                    error={errors.prenom?.[0]}
+                                    disabled={pending}
                                 />
 
                                 <FormField
@@ -222,6 +238,8 @@ export default function CreateStudentPage() {
                                     icon={Mail}
                                     type="email"
                                     placeholder="Ex : jean@gmail.com"
+                                    error={errors.email?.[0]}
+                                    disabled={pending}
                                 />
 
                                 <FormField
@@ -232,12 +250,13 @@ export default function CreateStudentPage() {
                                     icon={Phone}
                                     type="tel"
                                     placeholder="Ex : +229 97000000"
+                                    error={errors.contact?.[0]}
+                                    disabled={pending}
                                 />
-
                             </div>
                         </div>
 
-                        {/* Informations académiques */}
+                        {/* Matricule */}
                         <div className="mb-7 border-t border-slate-100 pt-7">
                             <h3 className="mb-5 text-xs font-bold uppercase tracking-wider text-slate-400">
                                 Informations académiques
@@ -250,6 +269,8 @@ export default function CreateStudentPage() {
                                 onChange={handleChange}
                                 icon={Hash}
                                 placeholder="Ex : ETU-2026-001"
+                                error={errors.matricule?.[0]}
+                                disabled={pending}
                             />
                         </div>
 
@@ -264,7 +285,6 @@ export default function CreateStudentPage() {
                             </p>
 
                             <div className="grid gap-5 sm:grid-cols-2">
-
                                 <FormField
                                     label="Mot de passe"
                                     name="password"
@@ -273,17 +293,15 @@ export default function CreateStudentPage() {
                                     icon={Lock}
                                     type={showPassword ? "text" : "password"}
                                     placeholder="Minimum 8 caractères"
+                                    error={errors.password?.[0]}
+                                    disabled={pending}
                                 >
                                     <button
                                         type="button"
                                         onClick={() => setShowPassword(!showPassword)}
                                         className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-700"
                                     >
-                                        {showPassword ? (
-                                            <EyeOff size={18} />
-                                        ) : (
-                                            <Eye size={18} />
-                                        )}
+                                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                     </button>
                                 </FormField>
 
@@ -295,44 +313,58 @@ export default function CreateStudentPage() {
                                     icon={Lock}
                                     type={showConfirmPassword ? "text" : "password"}
                                     placeholder="Répéter le mot de passe"
+                                    error={errors.confirmPassword?.[0]}
+                                    disabled={pending}
                                 >
                                     <button
                                         type="button"
                                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                                         className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-700"
                                     >
-                                        {showConfirmPassword ? (
-                                            <EyeOff size={18} />
-                                        ) : (
-                                            <Eye size={18} />
-                                        )}
+                                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                     </button>
                                 </FormField>
-
                             </div>
                         </div>
 
+                        {/* Erreur générale */}
+                        {state.message && !state.success && (
+                            <div
+                                role="alert"
+                                className="mb-6 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-600"
+                            >
+                                {state.message}
+                            </div>
+                        )}
+
                         {/* Boutons */}
                         <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:justify-end">
-
                             <button
                                 type="button"
                                 onClick={() => router.push("/admin/etudiants")}
-                                disabled={loading}
-                                className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                                disabled={pending}
+                                className="rounded-xl border border-slate-200 px-6 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                             >
                                 Annuler
                             </button>
 
                             <button
                                 type="submit"
-                                disabled={loading}
+                                disabled={pending}
                                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                                <Save size={17} />
-                                {loading ? "Enregistrement..." : "Enregistrer l'étudiant"}
+                                {pending ? (
+                                    <>
+                                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                        Enregistrement...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Save size={17} />
+                                        Enregistrer l'étudiant
+                                    </>
+                                )}
                             </button>
-
                         </div>
                     </form>
                 </motion.div>

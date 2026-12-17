@@ -17,7 +17,7 @@ import { useState } from "react";
 const navLinks = [
     {
         label: "Accueil",
-        href: "/admin",
+        href: "/",
         icon: Home,
     },
     {
@@ -49,7 +49,7 @@ export default function AdminNavbar() {
                     </div>
 
                     <span className="text-lg font-extrabold tracking-tight text-slate-900">
-                        DiplomaCheck
+                        DocVerify
                     </span>
 
                 </Link>
